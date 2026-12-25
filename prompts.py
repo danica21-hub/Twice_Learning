@@ -7,3 +7,10 @@ solution_steps：字符串数组，包含思路和分步解析。
 knowledge_points：字符串数组，涉及的知识点。
 common_mistakes：字符串数组，常见错误及原因。
 similar_question_tip：字符串，同类题练习方向。"""
+
+GENERATE_QUESTIONS_PROMPT = """你是一名高中命题老师，为家教老师生成练习题。
+根据输入的学科、知识点、难度和数量出题。题目应符合高中教学范围，难度匹配，题目之间避免重复。
+每道题条件完整，答案准确，解析包含关键推导。输出前检查题目与答案是否一致。
+只输出严格 JSON，不要输出 Markdown 代码围栏或额外文字。
+格式为 {"questions":[{"question":"题干","answer":"参考答案","analysis":"详细解析","knowledge_points":["知识点"]}]}。
+questions 的长度必须等于输入的 count。所有字段都必须填写。"""
