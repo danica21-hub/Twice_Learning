@@ -105,4 +105,4 @@ $env:EMBEDDING_PROVIDER="hash"
 返回回答和引用片段，PDF 来源包含 `page`。资料不足时会提示无法确定。
 资料和 FAISS 索引默认保存在 `data/knowledge/`，不会提交到 Git。
 ## 演示视频
-[查看演示视频](docs/videos/demo.mp4)
+[查看演示视频](docs/videos/demo.gif)
