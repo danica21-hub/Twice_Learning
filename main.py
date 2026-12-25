@@ -21,7 +21,7 @@ from schemas import (
     KnowledgeSource,
 )
 
-app = FastAPI(title="高中家教 AI 辅助学习系统")
+app = FastAPI(title="高中家教 AI 辅助系统")
 
 
 @app.post("/api/explain", response_model=ExplainResponse)

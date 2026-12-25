@@ -1,50 +1,111 @@
 # Twice_Learning
 
-面向高中家教老师的 AI 辅助学习系统。
+面向高中家教与学生的AI辅助系统，供家教老师讲题、出题和查询讲义使用，学生进行练习使用。
 
-## 智能出题
+目前已实现的功能
 
-启动 FastAPI 后，在 /docs 中调用 `POST /api/generate-questions`。
-输入 subject、topic、difficulty（简单、中等、困难）和 count（1–5，默认 3）。
-成功结果保存在本地 `data/generated_questions/`，该目录不会提交到 Git。
+- 题目讲解，返回分步解析、知识点、易错点和同类题思路。
+- 根据学科、知识点和难度生成 1–5 道练习题，包含答案和解析。
+- 知识库问答，上传讲义后检索相关片段，回答中返回资料来源。
+- 支持 PDF、TXT、Markdown 讲义。PDF 引用包含页码。
 
-**AI 生成内容需老师复核**，请检查题目条件、答案和解析后再用于教学。
+前端页面还未实现，目前通过 FastAPI 的 Swagger 页面调用接口。
 
-## 讲义知识库
+**AI 生成内容需复核**，使用前请检查题目、答案和讲解。
 
-安装依赖并启动服务
+## 运行步骤
+
+在项目目录的 PowerShell 中创建虚拟环境并安装依赖
 
 ```powershell
+python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+在项目目录创建 `.env`，填写自己的模型配置
+
+```env
+OPENAI_API_KEY=你的API密钥
+OPENAI_BASE_URL=你的兼容接口地址
+MODEL_NAME=你的模型名称
+```
+
+`.env` 已加入 Git 忽略列表，请勿上传密钥。
+
+启动服务
+
+```powershell
 .\.venv\Scripts\python.exe -m uvicorn main:app --reload
 ```
 
-默认使用本地中文向量模型 BAAI/bge-small-zh-v1.5，首次使用需要联网下载。
-模型缓存、上传资料和 FAISS 索引保存在 `data/knowledge/`，由 Git 忽略。
-如果下载困难，可以在当前 PowerShell 中设置轻量演示模式
+运行成功后打开 http://127.0.0.1:8000/docs
 
-```powershell
-$env:EMBEDDING_PROVIDER = "hash"
+## 接口使用
+
+在 Swagger 中展开接口，点击 Try it out，填写参数后点击 Execute。
+
+### 题目讲解
+
+`POST /api/explain`
+
+```json
+{
+  "subject": "数学",
+  "question": "求 f(x)=x² 的单调区间",
+  "grade": "高二",
+  "weak_points": ["导数应用"]
+}
 ```
 
-此模式使用字符特征，语义检索能力有限。也可设置
-`EMBEDDING_PROVIDER=openai` 和 `EMBEDDING_MODEL`，使用兼容服务商支持的嵌入模型。
-切换向量模型后请使用新的索引目录，或重新索引全部资料。
+### 智能出题
 
-在同一个终端中导入示例资料
+`POST /api/generate-questions`
+
+```json
+{
+  "subject": "数学",
+  "topic": "函数单调性",
+  "difficulty": "中等",
+  "count": 3
+}
+```
+
+难度可选简单、中等、困难。生成结果保存在 `data/generated_questions/`。
+
+### 知识库问答
+
+先通过 `POST /api/documents/upload` 选择讲义文件上传。
+PDF 上限 20 MB，TXT 和 Markdown 上限 2 MB，文本文件使用 UTF-8 编码。
+扫描版 PDF 需要先做 OCR，暂不支持需要密码的 PDF。
+
+也可以将讲义放到 `knowledge_samples/`，批量建立索引
 
 ```powershell
 .\.venv\Scripts\python.exe seed_knowledge.py
 ```
 
-然后打开 http://127.0.0.1:8000/docs 。通过 `POST /api/ask-knowledge`
-发送 `{"question":"如何通过导数判断函数单调性？"}`，返回回答和引用片段。
-资料不足时返回“根据现有资料无法确定”。
+默认使用本地 BGE 中文向量模型，首次建立索引需要联网下载。
+如果暂时无法下载，可以在当前终端使用字符向量演示模式
 
-正式资料可以在 Swagger 的 `POST /api/documents/upload` 上传 PDF、UTF-8 编码的
-TXT 或 Markdown 文件。PDF 上限 20 MB，文本文件上限 2 MB。同名文件会替换原索引。
-PDF 按页提取文字，问答引用中的 `page` 为从 1 开始的页码。
-扫描版 PDF 需先进行 OCR，暂不支持需要密码的 PDF。
-也可以将允许共享的资料放进 `knowledge_samples/`，再运行导入命令。
-需要提交到 Git 时，使用 `git add knowledge_samples/文件名.md`，
-然后执行 `git commit -m "添加讲义资料"`。上传后的索引和原文副本不会自动提交。
+```powershell
+$env:EMBEDDING_PROVIDER="hash"
+```
+
+演示模式的语义检索能力有限。切换向量模型时，请使用新的
+`RAG_DATA_DIR` 目录重新导入资料，问答服务也要使用相同配置。
+
+上传或导入后调用 `POST /api/ask-knowledge`
+
+```json
+{
+  "question": "如何通过导数判断函数单调性？"
+}
+```
+
+返回回答和引用片段，PDF 来源包含 `page`。资料不足时会提示无法确定。
+资料和 FAISS 索引默认保存在 `data/knowledge/`，不会提交到 Git。
+## 演示视频
+
+可以将视频放在 `docs/videos/demo.mp4`，保存后去掉下方示例的注释即可显示链接。
+
+[查看演示视频](docs/videos/demo.mp4)
