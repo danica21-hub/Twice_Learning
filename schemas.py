@@ -49,3 +49,30 @@ class GeneratedQuestion(BaseModel):
 
 class GenerateQuestionsResponse(BaseModel):
     questions: list[GeneratedQuestion] = Field(min_length=1, max_length=5)
+
+
+class KnowledgeRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=4000)
+
+    @field_validator("question")
+    @classmethod
+    def strip_question(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("问题不能为空")
+        return value.strip()
+
+
+class KnowledgeSource(BaseModel):
+    file: str
+    chunk: str
+    page: int | None = None
+
+
+class KnowledgeResponse(BaseModel):
+    answer: str
+    sources: list[KnowledgeSource]
+
+
+class KnowledgeAnswer(BaseModel):
+    answer: str
+    source_ids: list[int]
