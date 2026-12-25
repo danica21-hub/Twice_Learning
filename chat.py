@@ -17,13 +17,16 @@ client = OpenAI(
     base_url=base_url
 )
 
-def ask_llm(question: str) -> str:
-    response = client.chat.completions.create(
+def ask_llm(
+    question: str,
+    system_prompt: str = "你是一名高中家教辅助老师，回答要清晰、准确、适合高中生理解。",
+) -> str:
+    response = client.with_options(timeout=30.0, max_retries=0).chat.completions.create(
         model=model_name,
         messages=[
             {
                 "role": "system",
-                "content": "你是一名高中家教辅助老师，回答要清晰、准确、适合高中生理解。"
+                "content": system_prompt
             },
             {
                 "role": "user",
@@ -33,7 +36,10 @@ def ask_llm(question: str) -> str:
         temperature=0.3
     )
 
-    return response.choices[0].message.content
+    content = response.choices[0].message.content if response.choices else None
+    if not content:
+        raise ValueError("模型返回了空内容")
+    return content
 
 if __name__ == "__main__":
     question = input("请输入你的问题：")
